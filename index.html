@@ -89,15 +89,15 @@ body.mini{padding:10px;background:#fff}
 const $=id=>document.getElementById(id)
 const NONE='None listed'
 const SRC=[
- {n:'UpToDate',open:'https://offcampus.lib.washington.edu/login?url=https%3A%2F%2Fwww.uptodate.com%2Fdrug-interactions%2F',
-  alt:'https://offcampus.lib.washington.edu/login?srcsys=EZPX39817&url=https%3A%2F%2Fwww.uptodate.com%2Fcontents%2Fsearch%3Funid%3D%5Eu',altn:'UpToDate home',
+ {n:'UpToDate',open:'https://offcampus.lib.washington.edu/login?url=https://www.uptodate.com/drug-interactions/',
+  alt:'https://offcampus.lib.washington.edu/login?url=https://www.uptodate.com/contents/search',altn:'UpToDate home',
   tip:'Paste meds and supplements into the same box.',r:['X','D','C','B','A'],hi:['X','D'],scope:()=>true,use:()=>true},
- {n:'Micromedex',open:'https://guides.lib.uw.edu/dynamed',
-  alt:'https://www.micromedexsolutions.com/micromedex2/librarian/PFActionId/evidencexpert.FindDrugInteractions',altn:'Checker, once signed in',
-  tip:'Medications only.',r:['Contraindicated','Major','Moderate','Minor','Unknown'],hi:['Contraindicated','Major'],scope:(a,b)=>a.drug&&b.drug,use:x=>x.drug},
- {n:'NatMed',open:'https://offcampus.lib.washington.edu/login?url=https%3A%2F%2Fnaturalmedicines.therapeuticresearch.com%2FTools%2FInteractionChecker',
-  alt:'https://offcampus.lib.washington.edu/login?url=https%3A%2F%2Fnaturalmedicines.therapeuticresearch.com%2F',altn:'NatMed home',
-  tip:'Meds go in the drug box, herbs in the natural product box.',r:['Major','Moderate','Minor'],hi:['Major'],scope:(a,b)=>a.drug!==b.drug,use:()=>true}]
+ {n:'Micromedex',open:'https://www.micromedexsolutions.com/micromedex2/librarian/PFActionId/evidencexpert.FindDrugInteractions',
+  alt:'https://guides.lib.uw.edu/dynamed',altn:'Sign in through UW first',
+  tip:'Medications only. If it asks for a Micromedex password, use the UW link, then click Micromedex at the top right.',r:['Contraindicated','Major','Moderate','Minor','Unknown'],hi:['Contraindicated','Major'],scope:(a,b)=>a.drug&&b.drug,use:x=>x.drug},
+ {n:'NatMed',open:'https://offcampus.lib.washington.edu/login?url=https://naturalmedicines.therapeuticresearch.com/Tools/InteractionChecker',
+  alt:'https://offcampus.lib.washington.edu/login?url=https://naturalmedicines.therapeuticresearch.com/',altn:'NatMed home',
+  tip:'Meds go in Search Drugs. Supplements go in Search Food, Herbs & Therapies.',r:['Major','Moderate','Minor'],hi:['Major'],scope:(a,b)=>a.drug!==b.drug,use:()=>true}]
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 let S,pip=null
 const q=$('q')
@@ -124,10 +124,10 @@ async function copy(text,win){
 }
 function drawQueue(focus){
  const s=S.src,list=queue(s),n=list.find(i=>!S.copied[s].has(i)&&!S.miss[s].has(i))
- const kind=i=>s===2?(S.items[i].drug?' (drug box)':' (natural product box)'):''
+ const kind=i=>s===2?(S.items[i].drug?' (drugs box)':' (herbs box)'):''
  q.innerHTML=`<div class="tabs">${SRC.map((x,i)=>`<button data-src="${i}" aria-pressed="${i===s}">${x.n}<small>${active(i)?done(i)+' of '+queue(i).length:'Not needed'}</small></button>`).join('')}</div>`+
  (list.length?`<div class="row"><a class="btn" href="${esc(SRC[s].open)}" target="_blank" rel="noopener noreferrer">Open ${SRC[s].n}</a><a class="mute" href="${esc(SRC[s].alt)}" target="_blank" rel="noopener noreferrer">${SRC[s].altn}</a></div>
- <p class="mute" style="margin:8px 0 0">${SRC[s].tip}</p>
+ <p class="mute" style="margin:8px 0 0">${esc(SRC[s].tip)}</p>
  <button id="next" class="pri" ${n===undefined?'disabled':`data-copy="${n}"`}>${n===undefined?'All names done. Run the check.':'Copy next: '+esc(S.items[n].name)+kind(n)}</button>
  <p role="status" class="mute" style="margin:6px 0 0;min-height:21px">${esc(S.note)}</p>
  <ul class="list">${list.map(i=>`<li><button class="nm" data-copy="${i}" aria-label="Copy ${esc(S.items[i].name)}">${S.miss[s].has(i)?'✕':S.copied[s].has(i)?'✓':'○'}&nbsp; ${esc(S.items[i].name)}</button><button class="nf" data-miss="${i}" aria-pressed="${S.miss[s].has(i)}" aria-label="${esc(S.items[i].name)} not found in ${SRC[s].n}">Not found</button></li>`).join('')}</ul>`
