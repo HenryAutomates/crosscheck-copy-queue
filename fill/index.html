@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><title>Crosscheck</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#163638;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1060px,92%);margin:auto;padding:24px 0 40px}h1{font-size:28px;margin:0}h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:0}
+p{margin:8px 0}.dim{color:#486365;font-size:14px}
+section,details{background:#fff;border:1px solid #d6e2df;border-radius:12px;padding:18px;margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+@media(max-width:760px){.two,.three{grid-template-columns:1fr}}
+label{font-weight:600;font-size:14px}textarea{display:block;width:100%;min-height:130px;font:inherit;padding:10px;border:1px solid #a8bfbb;border-radius:8px;margin-top:6px;resize:vertical}
+button,a.mark{font:600 14px system-ui;color:#10675e;background:#fff;border:1px solid #10675e;border-radius:8px;padding:9px 13px;cursor:pointer;text-decoration:none;display:inline-block}
+button.main,a.mark{background:#10675e;color:#fff}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #e0a030;outline-offset:2px}
+input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#10675e}
+.card{border:1px solid #d6e2df;border-radius:10px;padding:14px}.state{border-radius:8px;padding:8px 10px;margin:10px 0;font-size:14px;background:#eef2f1}
+.state.stopped{background:#fde4e1;color:#8f1d12}.state.submitted,.state.working{background:#fff1d7;color:#74460b}
+.warn{color:#8f1d12;font-weight:600;font-size:14px;min-height:1.5em}ol{padding-left:22px;margin:8px 0}li{margin:4px 0}
+.card button{margin-top:10px}td{padding-right:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style></head><body><main>
+<h1>Crosscheck</h1>
+<p class="dim">Type a list once and run it in UpToDate, Micromedex and NatMed. You read the results on each site.</p>
+
+<details id="setup"><summary>First time? Set up once (1 minute)</summary>
+<ol><li>Show the bookmarks bar in Chrome or Edge: <b>Ctrl+Shift+B</b>.</li>
+<li>Drag this button onto the bar: <a class="mark" id="mark" href="#">Crosscheck fill</a></li>
+<li>The first time you press Open all three, choose <b>Always allow pop-ups</b>, then press it again.</li></ol>
+<p class="dim">Can't drag it? <button id="code">Copy bookmark code</button> then right-click the bookmarks bar, choose Add page, and paste the code as the URL. <span id="codeDone" role="status"></span></p>
+<p class="dim">Use your own UW library sign-in on each site. This page never sees your password or your results.</p></details>
+
+<section><h2>1. Your list</h2>
+<div class="two"><div><label for="drugs">Drugs, one per line</label><textarea id="drugs" autocomplete="off" spellcheck="false" placeholder="fluconazole&#10;diltiazem"></textarea></div>
+<div><label for="supps">Supplements and herbs, one per line</label><textarea id="supps" autocomplete="off" spellcheck="false" placeholder="turmeric&#10;ginger"></textarea></div></div>
+<p class="dim">Names only, never patient details. Use generic names, and list each ingredient of a blend separately.</p>
+<div id="issue" class="warn" role="status"></div>
+<div class="row"><label><input type="checkbox" id="ok"> I checked this list</label>
+<button id="copy" disabled>Copy list</button><button id="sample">Load example</button><button id="clear">Clear</button><span id="copied" class="dim" role="status"></span></div></section>
+
+<section><h2>2. Run it</h2>
+<div class="row"><button class="main" id="openAll" disabled>Open all three</button><span>then click <b>Crosscheck fill</b> on the bookmarks bar in each tab.</span></div>
+<div id="popup" class="warn" role="status"></div>
+<div class="three" id="cards"></div>
+<p id="summary" role="status"></p></section>
+
+<section><h2>What each source checks</h2>
+<table class="dim" style="border-spacing:0 4px"><tr><td><b>Drug + drug</b></td><td>UpToDate, Micromedex</td></tr>
+<tr><td><b>Drug + supplement</b></td><td>UpToDate, NatMed</td></tr><tr><td><b>Supplement + supplement</b></td><td>UpToDate only</td></tr></table>
+<p class="dim">Only UpToDate gets the whole list. Micromedex gets drugs only.</p></section>
+
+<details id="saved"><summary id="savedTitle">Remembered product choices</summary>
+<p class="dim">Kept in this browser only. Forget one if the formulation or route is different this time.</p><div id="savedList"></div></details>
+</main><script>
+const BOOKMARK = "javascript:void (async%20()%20%3D%3E%20%7B%0Aconst%20NAMES%20%3D%20%5B'UpToDate'%2C%20'Micromedex'%2C%20'NatMed'%5D%0Aconst%20proxy%20%3D%20'(%5C%5C.offcampus%5C%5C.lib%5C%5C.washington%5C%5C.edu)%3F%24'%0Aconst%20site%20%3D%20%5B'%5Ewww%5B.-%5Duptodate%5B.-%5Dcom'%2C%20'%5Ewww%5B.-%5Dmicromedexsolutions%5B.-%5Dcom'%2C%20'%5Enaturalmedicines%5B.-%5Dtherapeuticresearch%5B.-%5Dcom'%5D%0A.findIndex(h%20%3D%3E%20new%20RegExp(h%20%2B%20proxy).test(location.hostname))%0Aconst%20old%20%3D%20document.getElementById('crosscheck-panel')%0Aif%20(old%20%26%26%20old.dataset.busy)%20return%0Aif%20(old)%20old.remove()%0Aconst%20host%20%3D%20document.createElement('div')%0Ahost.id%20%3D%20'crosscheck-panel'%0Ahost.style.cssText%20%3D%20'all%3Ainitial%3Bposition%3Afixed%3Bright%3A16px%3Bbottom%3A16px%3Bz-index%3A2147483647'%0Aconst%20box%20%3D%20document.createElement('div')%0Abox.style.cssText%20%3D%20'width%3A340px%3Bmax-height%3A70vh%3Boverflow%3Aauto%3Bbox-sizing%3Aborder-box%3Bbackground%3A%23fff%3Bcolor%3A%23163638%3Bborder%3A2px%20solid%20%2310675e%3Bborder-radius%3A12px%3Bpadding%3A14px%3Bfont%3A14px%2F1.45%20system-ui%2Csans-serif%3Bbox-shadow%3A0%208px%2030px%20rgba(0%2C0%2C0%2C.25)'%0Ahost.attachShadow(%7Bmode%3A%20'open'%7D).append(box)%0Adocument.documentElement.append(host)%0Aconst%20el%20%3D%20(tag%2C%20text%2C%20css)%20%3D%3E%20%7B%0Aconst%20e%20%3D%20document.createElement(tag)%0Aif%20(text)%20e.textContent%20%3D%20text%0Aif%20(css)%20e.style.cssText%20%3D%20css%0Areturn%20e%0A%7D%0Aconst%20button%20%3D%20(text%2C%20fn%2C%20main)%20%3D%3E%20%7B%0Aconst%20b%20%3D%20el('button'%2C%20text%2C%20'font%3A600%2014px%20system-ui%3Bpadding%3A8px%2012px%3Bmargin%3A6px%206px%200%200%3Bborder-radius%3A8px%3Bcursor%3Apointer%3Btext-align%3Aleft%3Bborder%3A1px%20solid%20%2310675e%3B'%20%2B%20(main%20%3F%20'background%3A%2310675e%3Bcolor%3A%23fff'%20%3A%20'background%3A%23fff%3Bcolor%3A%2310675e'))%0Ab.onmousedown%20%3D%20e%20%3D%3E%20e.preventDefault()%20%2F%2F%20keep%20the%20site's%20suggestion%20menu%20open%0Ab.onclick%20%3D%20fn%0Areturn%20b%0A%7D%0Aconst%20top%20%3D%20el('div'%2C%20''%2C%20'display%3Aflex%3Bjustify-content%3Aspace-between%3Balign-items%3Acenter%3Bgap%3A8px')%0Aconst%20close%20%3D%20button('Hide'%2C%20()%20%3D%3E%20host.remove())%0Aclose.style.margin%20%3D%20'0'%0Atop.append(el('strong'%2C%20'Crosscheck'%20%2B%20(site%20%3C%200%20%3F%20''%20%3A%20'%20%C2%B7%20'%20%2B%20NAMES%5Bsite%5D))%2C%20close)%0Aconst%20status%20%3D%20el('div'%2C%20''%2C%20'margin%3A10px%200%3Bpadding%3A8px%2010px%3Bborder-radius%3A8px%3Bfont-weight%3A600')%0Astatus.setAttribute('role'%2C%20'status')%0Aconst%20picks%20%3D%20el('div')%2C%20ask%20%3D%20el('div')%2C%20note%20%3D%20el('div'%2C%20''%2C%20'margin-top%3A8px%3Bcolor%3A%23486365')%0Abox.append(top%2C%20status%2C%20ask%2C%20picks%2C%20note)%0Aconst%20say%20%3D%20(text%2C%20tone)%20%3D%3E%20%7B%0Astatus.textContent%20%3D%20text%0Astatus.style.background%20%3D%20%7Bbad%3A%20'%23fde4e1'%2C%20ok%3A%20'%23fff1d7'%7D%5Btone%5D%20%7C%7C%20'%23e6f3f0'%0Astatus.style.color%20%3D%20%7Bbad%3A%20'%238f1d12'%2C%20ok%3A%20'%2374460b'%7D%5Btone%5D%20%7C%7C%20'%23163638'%0A%7D%0Alet%20run%20%3D%20null%0Aconst%20tell%20%3D%20(state%2C%20detail%2C%20extra)%20%3D%3E%20%7B%0Aif%20(run%20%26%26%20window.opener)%20window.opener.postMessage(%7Bapp%3A%20'crosscheck'%2C%20type%3A%20'status'%2C%20site%2C%20run%2C%20state%2C%20detail%2C%20...extra%7D%2C%20'*')%0A%7D%0Aconst%20stop%20%3D%20text%20%3D%3E%20%7B%0Adelete%20host.dataset.busy%0Aask.replaceChildren()%0Asay('NOT%20CHECKED.%20'%20%2B%20text%2C%20'bad')%0Atell('stopped'%2C%20text)%0A%7D%0Afunction%20askPage()%20%7B%0Areturn%20new%20Promise(resolve%20%3D%3E%20%7B%0Aif%20(!window.opener)%20return%20resolve(null)%0Aconst%20done%20%3D%20v%20%3D%3E%20%7B%20removeEventListener('message'%2C%20hear)%3B%20clearTimeout(timer)%3B%20resolve(v)%20%7D%0Aconst%20hear%20%3D%20e%20%3D%3E%20%7B%0Aif%20(e.source%20%3D%3D%3D%20window.opener%20%26%26%20e.data%20%26%26%20e.data.app%20%3D%3D%3D%20'crosscheck'%20%26%26%20e.data.type%20%3D%3D%3D%20'list')%20done(e.data)%0A%7D%0Aconst%20timer%20%3D%20setTimeout(()%20%3D%3E%20done(null)%2C%201500)%0AaddEventListener('message'%2C%20hear)%0Awindow.opener.postMessage(%7Bapp%3A%20'crosscheck'%2C%20type%3A%20'hello'%2C%20site%7D%2C%20'*')%0A%7D)%0A%7D%0Afunction%20askPaste()%20%7B%0Areturn%20new%20Promise(resolve%20%3D%3E%20%7B%0Asay('Paste%20your%20list')%0Aconst%20t%20%3D%20el('textarea'%2C%20''%2C%20'width%3A100%25%3Bbox-sizing%3Aborder-box%3Bheight%3A110px%3Bfont%3A14px%20system-ui')%0At.placeholder%20%3D%20'In%20Crosscheck%20press%20Copy%20list%2C%20then%20paste%20here'%0At.onkeydown%20%3D%20e%20%3D%3E%20e.stopPropagation()%0Aconst%20err%20%3D%20el('div'%2C%20''%2C%20'color%3A%238f1d12')%0Aask.replaceChildren(t%2C%20err%2C%20button('Use%20this%20list'%2C%20()%20%3D%3E%20%7B%0Aconst%20items%20%3D%20%5B%5D%0Afor%20(const%20line%20of%20t.value.split(%2F%5Cr%3F%5Cn%2F).map(x%20%3D%3E%20x.trim()).filter(Boolean))%20%7B%0Aconst%20m%20%3D%20line.match(%2F%5E(drug%7Csupplement)%5Cs*%3A%5Cs*(.%2B)%24%2Fi)%0Aif%20(!m)%20%7B%20err.textContent%20%3D%20'Each%20line%20must%20start%20with%20%22Drug%3A%22%20or%20%22Supplement%3A%22.%20Check%3A%20'%20%2B%20line%3B%20return%20%7D%0Aitems.push(%7Bname%3A%20m%5B2%5D.trim()%2C%20drug%3A%20%2F%5Ed%2Fi.test(m%5B1%5D)%7D)%0A%7D%0Aif%20(!items.length)%20return%0Aask.replaceChildren()%0Aresolve(%7Bitems%7D)%0A%7D%2C%20true))%0At.focus()%0A%7D)%0A%7D%0Aconst%20norm%20%3D%20s%20%3D%3E%20(s%20%7C%7C%20'').replace(%2F%5Cs%2B%2Fg%2C%20'%20').trim().toLowerCase()%0Aconst%20visible%20%3D%20e%20%3D%3E%20e.getClientRects().length%20%26%26%20getComputedStyle(e).visibility%20!%3D%3D%20'hidden'%0Aconst%20all%20%3D%20sel%20%3D%3E%20%5B...document.querySelectorAll(sel)%5D.filter(visible)%0Aconst%20one%20%3D%20sel%20%3D%3E%20%7B%20const%20a%20%3D%20all(sel)%3B%20return%20a.length%20%3D%3D%3D%201%20%3F%20a%5B0%5D%20%3A%20null%20%7D%0Aconst%20sleep%20%3D%20ms%20%3D%3E%20new%20Promise(r%20%3D%3E%20setTimeout(r%2C%20ms))%0Aasync%20function%20wait(fn%2C%20ms)%20%7B%0Aconst%20end%20%3D%20performance.now()%20%2B%20ms%0Afor%20(%3B%3B)%20%7B%0Aconst%20v%20%3D%20fn()%0Aif%20(v)%20return%20v%0Aif%20(performance.now()%20%3E%20end)%20return%20null%0Aawait%20sleep(100)%0A%7D%0A%7D%0Aconst%20selected%20%3D%20%5B'li.drugListItem'%2C%20'span%5Bclass*%3D%22picklistSelectedItemText%22%5D'%2C%20'.selected-facets__list%20.facet-data'%5D%5Bsite%5D%0Aconst%20report%20%3D%20'li.intItem%2C%23drug-interactions-table%2Cspan%5Bclass*%3D%22selectedItemText_%22%5D'%0Aconst%20drugField%20%3D%20%5B'input%5Bplaceholder%3D%22Enter%20Item%20Name%22%5D'%2C%20'input%5Bid%3D%22input-field-Drugs%22%5D'%2C%20'%23autocomplete-drugs'%5D%5Bsite%5D%0Aconst%20suggest%20%3D%20%5B'li.autoCompleteItem%20a'%2C%20'li%5Bclass*%3D%22dropDownListItem%22%5D'%2C%20'li.autocomplete__option'%5D%5Bsite%5D%0Aconst%20goButton%20%3D%20%5B'a.analyze-button'%2C%20'%23view-interaction'%2C%20'%23btnRunChecker'%5D%5Bsite%5D%0Aconst%20field%20%3D%20x%20%3D%3E%20one(site%20%3D%3D%3D%202%20%26%26%20!x.drug%20%3F%20'%23autocomplete-other'%20%3A%20drugField)%0Aconst%20queryFields%20%3D%20%5BdrugField%2C%20...%5B%5B%5D%2C%20%5B'input%5Bplaceholder%3D%22Find%20an%20allergy%22%5D'%5D%2C%20%5B'%23autocomplete-other'%2C%20'%23autocomplete-products'%5D%5D%5Bsite%5D%20%7C%7C%20%5B%5D%5D%0Aconst%20matches%20%3D%20(x%2C%20v)%20%3D%3E%20norm(x.label)%20%3D%3D%3D%20norm(v)%20%7C%7C%20(site%20%3D%3D%3D%202%20%26%26%20x.drug%20%26%26%20!x.picked%20%26%26%20norm(v)%20%3D%3D%3D%20norm(x.name%20%2B%20'%20('%20%2B%20x.name%20%2B%20')'))%0Aconst%20exact%20%3D%20xs%20%3D%3E%20%7B%0Aconst%20chosen%20%3D%20all(selected).map(e%20%3D%3E%20e.innerText.trim())%0Areturn%20xs.length%20%3D%3D%3D%20chosen.length%20%26%26%20chosen.every(v%20%3D%3E%20xs.filter(x%20%3D%3E%20matches(x%2C%20v)).length%20%3D%3D%3D%201)%20%26%26%0Axs.every(x%20%3D%3E%20chosen.filter(v%20%3D%3E%20matches(x%2C%20v)).length%20%3D%3D%3D%201)%0A%7D%0Aconst%20setText%20%3D%20(input%2C%20value)%20%3D%3E%20%7B%0AObject.getOwnPropertyDescriptor(HTMLInputElement.prototype%2C%20'value').set.call(input%2C%20value)%0Ainput.dispatchEvent(new%20InputEvent('input'%2C%20%7Bbubbles%3A%20true%2C%20inputType%3A%20value%20%3F%20'insertText'%20%3A%20'deleteContentBackward'%2C%20data%3A%20value%20%7C%7C%20null%7D))%0Aif%20(value)%20input.dispatchEvent(new%20KeyboardEvent('keyup'%2C%20%7Bkey%3A%20value.slice(-1)%2C%20bubbles%3A%20true%7D))%0A%7D%0Aconst%20inUse%20%3D%20()%20%3D%3E%20document.querySelector(selected)%20%7C%7C%20all(report).length%0Aconst%20typed%20%3D%20()%20%3D%3E%20queryFields.some(s%20%3D%3E%20one(s)%20%26%26%20one(s).value.trim())%0Aasync%20function%20clearChecker()%20%7B%0Aif%20(site%20%3D%3D%3D%201%20%26%26%20!one(drugField))%20%7B%0Aconst%20modify%20%3D%20all('a').filter(e%20%3D%3E%20norm(e.innerText)%20%3D%3D%3D%20'modify%20search')%0Aif%20(modify.length%20!%3D%3D%201)%20return%20false%0Amodify%5B0%5D.click()%0Aif%20(!await%20wait(()%20%3D%3E%20one(drugField)%2C%208000))%20return%20false%0A%7D%0Aif%20(inUse())%20%7B%0Aconst%20c%20%3D%20site%20%3D%3D%3D%201%20%3F%20all('button').filter(e%20%3D%3E%20norm(e.innerText)%20%3D%3D%3D%20'clear%20all')%20%3A%20all(site%20%3F%20'%23btnClearAgents'%20%3A%20'a.new-list-button')%0Aif%20(c.length%20!%3D%3D%201)%20return%20false%0Aif%20(!c%5B0%5D.disabled)%20c%5B0%5D.click()%0Aawait%20sleep(450)%0A%7D%0Afor%20(const%20s%20of%20queryFields)%20%7B%0Aconst%20f%20%3D%20one(s)%0Aif%20(f%20%26%26%20f.value)%20%7B%20setText(f%2C%20'')%3B%20f.blur()%20%7D%0A%7D%0Aconst%20empty%20%3D%20()%20%3D%3E%20one(drugField)%20%26%26%20!inUse()%20%26%26%20!typed()%0Aif%20(!await%20wait(empty%2C%208000))%20return%20false%0Aawait%20sleep(850)%20%2F%2F%20some%20lists%20are%20restored%20a%20moment%20later%0Areturn%20empty()%0A%7D%0Aconst%20options%20%3D%20()%20%3D%3E%20all(suggest).filter(e%20%3D%3E%20%7B%0Aconst%20v%20%3D%20e.innerText.trim()%0Areturn%20v%20%26%26%20!%2F%5E(no%20results%7Csearching%7Cloading%7Cno%20matches)%2Fi.test(v)%0A%7D)%0Aconst%20labels%20%3D%20()%20%3D%3E%20%5B...new%20Set(options().map(e%20%3D%3E%20e.innerText.trim()))%5D%0Aconst%20hits%20%3D%20item%20%3D%3E%20options().filter(e%20%3D%3E%20matches(item%2C%20e.innerText))%0Afunction%20choose(item%2C%20found%2C%20why)%20%7B%0Areturn%20new%20Promise(resolve%20%3D%3E%20%7B%0Aconst%20end%20%3D%20v%20%3D%3E%20%7B%20ask.replaceChildren()%3B%20resolve(v)%20%7D%0Asay(why)%0Aconst%20remember%20%3D%20el('input')%0Aremember.type%20%3D%20'checkbox'%0Aremember.checked%20%3D%20true%0Aconst%20keep%20%3D%20el('label'%2C%20''%2C%20'display%3Ablock%3Bmargin-top%3A8px')%0Akeep.append(remember%2C%20'%20Remember%20this%20choice')%0Aconst%20other%20%3D%20el('input'%2C%20''%2C%20'width%3A100%25%3Bbox-sizing%3Aborder-box%3Bfont%3A14px%20system-ui%3Bpadding%3A7px%3Bmargin-top%3A10px')%0Aother.placeholder%20%3D%20'Or%20search%20another%20name%20for%20'%20%2B%20item.name%0Aother.onkeydown%20%3D%20e%20%3D%3E%20%7B%20e.stopPropagation()%3B%20if%20(e.key%20%3D%3D%3D%20'Enter'%20%26%26%20other.value.trim())%20end(%7Bquery%3A%20other.value.trim()%7D)%20%7D%0Aask.replaceChildren(...found.map(v%20%3D%3E%20%7B%0Aconst%20b%20%3D%20button(v%2C%20()%20%3D%3E%20end(%7Blabel%3A%20v%2C%20remember%3A%20remember.checked%7D))%0Ab.style.display%20%3D%20'block'%0Areturn%20b%0A%7D)%2C%20...(found.length%20%26%26%20run%20%3F%20%5Bkeep%5D%20%3A%20%5B%5D)%2C%20other%2C%0Abutton('Search'%2C%20()%20%3D%3E%20other.value.trim()%20%26%26%20end(%7Bquery%3A%20other.value.trim()%7D))%2C%0Abutton('Stop'%2C%20()%20%3D%3E%20end(null)))%0A%7D)%0A%7D%0Aasync%20function%20add(item%2C%20added)%20%7B%0Alet%20query%20%3D%20item.name%2C%20saved%20%3D%20item.saved%0Afor%20(%3B%3B)%20%7B%0Aconst%20input%20%3D%20field(item)%0Aif%20(!input%20%7C%7C%20!exact(added))%20return%20'The%20page%20changed%20while%20filling.'%0Aif%20(!(item.picked%20%26%26%20norm(input.value)%20%3D%3D%3D%20norm(query)%20%26%26%20hits(item).length%20%3D%3D%3D%201))%20%7B%0Ainput.focus()%0Aif%20(input.value)%20%7B%20setText(input%2C%20'')%3B%20await%20sleep(400)%20%7D%0AsetText(input%2C%20query)%0Aawait%20wait(()%20%3D%3E%20labels().some(v%20%3D%3E%20norm(v).includes(norm(query))%20%7C%7C%20matches(item%2C%20v))%2C%2015000)%0Aif%20(!hits(item).length)%20await%20sleep(500)%0A%7D%0Aconst%20now%20%3D%20field(item)%0Aif%20(!now%20%7C%7C%20!exact(added)%20%7C%7C%20norm(now.value)%20!%3D%3D%20norm(query))%20return%20'The%20search%20for%20'%20%2B%20item.name%20%2B%20'%20changed%20while%20filling.'%0Aconst%20h%20%3D%20hits(item)%0Aif%20(h.length%20!%3D%3D%201)%20%7B%0Aconst%20found%20%3D%20labels()%0Aif%20(!item.picked%20%26%26%20query%20%3D%3D%3D%20item.name%20%26%26%20found.length%20%3D%3D%3D%201%20%26%26%20norm(found%5B0%5D).endsWith('%20('%20%2B%20norm(item.name)%20%2B%20')'))%20%7B%0Aitem.label%20%3D%20found%5B0%5D%3B%20item.picked%20%3D%20true%0Acontinue%0A%7D%0Aconst%20answer%20%3D%20await%20choose(item%2C%20found%2C%20saved%20%3F%20'Your%20saved%20match%20for%20'%20%2B%20item.name%20%2B%20'%20is%20no%20longer%20offered.%20Pick%20again%3A'%0A%3A%20found.length%20%3F%20'Which%20product%20is%20'%20%2B%20item.name%20%2B%20'%3F'%20%3A%20'No%20match%20found%20for%20'%20%2B%20item.name)%0Aif%20(!answer)%20return%20item.name%20%2B%20'%20was%20not%20matched.'%0Asaved%20%3D%20false%0Aif%20(answer.query)%20%7B%20query%20%3D%20answer.query%3B%20item.label%20%3D%20''%3B%20item.picked%20%3D%20true%3B%20continue%20%7D%20%2F%2F%20a%20different%20name%20is%20never%20matched%20automatically%0Aif%20(added.some(x%20%3D%3E%20norm(x.label)%20%3D%3D%3D%20norm(answer.label)))%20return%20'Two%20names%20point%20to%20the%20same%20product%2C%20'%20%2B%20answer.label%20%2B%20'.'%0AObject.assign(item%2C%20%7Blabel%3A%20answer.label%2C%20picked%3A%20true%2C%20chosen%3A%20true%2C%20remember%3A%20answer.remember%7D)%0Asay('Filling%20'%20%2B%20(added.length%20%2B%201)%20%2B%20'%E2%80%A6')%0Acontinue%0A%7D%0Ah%5B0%5D.dispatchEvent(new%20MouseEvent('mousedown'%2C%20%7Bbubbles%3A%20true%2C%20cancelable%3A%20true%7D))%0Aif%20(h%5B0%5D.isConnected%20%26%26%20!exact(%5B...added%2C%20item%5D))%20h%5B0%5D.click()%0Aif%20(!await%20wait(()%20%3D%3E%20exact(%5B...added%2C%20item%5D)%20%26%26%20field(item)%20%26%26%20!field(item).value.trim()%2C%208500))%20return%20'The%20site%20did%20not%20confirm%20'%20%2B%20item.name%20%2B%20'.'%0Areturn%20''%0A%7D%0A%7D%0Atry%20%7B%0Aif%20(site%20%3C%200)%20return%20say('Click%20this%20bookmark%20in%20an%20UpToDate%2C%20Micromedex%20or%20NatMed%20interaction%20checker%20tab.'%2C%20'bad')%0Ahost.dataset.busy%20%3D%20'1'%0Asay('Getting%20your%20list%E2%80%A6')%0Alet%20list%20%3D%20await%20askPage()%0Aif%20(list%20%26%26%20list.error)%20return%20stop(list.error)%0Aif%20(list)%20run%20%3D%20list.run%0Aelse%20list%20%3D%20await%20askPaste()%0Aconst%20skipped%20%3D%20list.items.filter(x%20%3D%3E%20site%20%3D%3D%3D%201%20%26%26%20!x.drug).map(x%20%3D%3E%20x.name)%0Aconst%20items%20%3D%20list.items.filter(x%20%3D%3E%20site%20!%3D%3D%201%20%7C%7C%20x.drug).map(x%20%3D%3E%20%7B%0Aconst%20saved%20%3D%20typeof%20x.saved%20%3D%3D%3D%20'string'%20%26%26%20x.saved%0Areturn%20%7Bname%3A%20x.name%2C%20drug%3A%20!!x.drug%2C%20label%3A%20saved%20%7C%7C%20x.name%2C%20picked%3A%20!!saved%2C%20saved%3A%20!!saved%7D%0A%7D)%0Aconst%20gap%20%3D%20skipped.length%20%3F%20'Not%20sent%20to%20Micromedex%20(supplements)%3A%20'%20%2B%20skipped.join('%2C%20')%20%2B%20'.%20'%20%3A%20''%0Anote.textContent%20%3D%20gap%0Aif%20(items.length%20%3C%202%20%7C%7C%20(site%20%3D%3D%3D%202%20%26%26%20(!items.some(x%20%3D%3E%20x.drug)%20%7C%7C%20items.every(x%20%3D%3E%20x.drug))))%20%7B%0Areturn%20stop(site%20%3D%3D%3D%202%20%3F%20'NatMed%20needs%20at%20least%20one%20drug%20and%20one%20supplement.'%20%3A%20'This%20source%20needs%20at%20least%20two%20'%20%2B%20(site%20%3F%20'drugs.'%20%3A%20'names.'))%0A%7D%0Aif%20(new%20Set(items.map(x%20%3D%3E%20norm(x.label))).size%20!%3D%3D%20items.length)%20return%20stop('Two%20names%20point%20to%20the%20same%20product.')%0Atell('working'%2C%20'Started%2C%20not%20finished')%0Aif%20(inUse()%20%7C%7C%20typed())%20%7B%0Asay('This%20checker%20already%20has%20a%20list%20or%20results%20in%20it.')%0Aconst%20ok%20%3D%20await%20new%20Promise(r%20%3D%3E%20ask.replaceChildren(button('Clear%20it%20and%20fill%20my%20list'%2C%20()%20%3D%3E%20r(true)%2C%20true)%2C%20button('Leave%20it%20alone'%2C%20()%20%3D%3E%20r(false))))%0Aask.replaceChildren()%0Aif%20(!ok)%20return%20stop('The%20old%20list%20was%20left%20in%20place.')%0Asay('Clearing%E2%80%A6')%0Aif%20(!await%20clearChecker())%20return%20stop('Could%20not%20clear%20the%20old%20list.%20Clear%20it%20on%20the%20page%2C%20then%20click%20the%20bookmark%20again.')%0A%7D%0Aif%20(!await%20wait(()%20%3D%3E%20items.every(field)%20%26%26%20one(goButton)%2C%206000))%20return%20stop('Open%20the%20interaction%20checker%20page%2C%20wait%20for%20it%20to%20load%2C%20then%20click%20the%20bookmark%20again.')%0Aconst%20added%20%3D%20%5B%5D%0Afor%20(const%20item%20of%20items)%20%7B%0Asay('Filling%20'%20%2B%20(added.length%20%2B%201)%20%2B%20'%20of%20'%20%2B%20items.length%20%2B%20'%E2%80%A6')%0Aconst%20problem%20%3D%20await%20add(item%2C%20added)%0Aif%20(problem)%20return%20stop(problem%20%2B%20'%20Nothing%20was%20submitted%2C%20so%20any%20names%20already%20on%20the%20page%20are%20only%20part%20of%20your%20list.')%0Aadded.push(item)%0Apicks.append(el('div'%2C%20'%E2%9C%93%20'%20%2B%20item.name%20%2B%20(norm(item.name)%20%3D%3D%3D%20norm(item.label)%20%3F%20''%20%3A%20'%20%E2%86%92%20'%20%2B%20item.label)))%0A%7D%0Afor%20(const%20f%20of%20queryFields.map(one))%20%7B%0Aif%20(!f%20%7C%7C%20!items.some(x%20%3D%3E%20norm(f.value)%20%3D%3D%3D%20norm(x.label)))%20continue%0Af.focus()%0AsetText(f%2C%20'')%0Aawait%20sleep(300)%0Af.blur()%0Aawait%20sleep(300)%0A%7D%0Aconst%20go%20%3D%20await%20wait(()%20%3D%3E%20%7B%0Aconst%20b%20%3D%20one(goButton)%0Areturn%20b%20%26%26%20!b.disabled%20%26%26%20b.getAttribute('aria-disabled')%20!%3D%3D%20'true'%20%26%26%20b%0A%7D%2C%208500)%0Aif%20(typed())%20return%20stop('Extra%20text%20was%20left%20in%20a%20search%20box%2C%20so%20nothing%20was%20submitted.')%0Aif%20(!go%20%7C%7C%20!exact(items))%20return%20stop('The%20final%20list%20on%20the%20page%20did%20not%20match%20yours%2C%20so%20nothing%20was%20submitted.')%0Atell('submitted'%2C%20items.length%20%2B%20'%20names%20matched%20and%20submitted.%20'%20%2B%20gap%2C%20%7B%0Apicks%3A%20items.map((%7Bname%2C%20drug%2C%20label%2C%20chosen%2C%20remember%7D)%20%3D%3E%20(%7Bname%2C%20drug%2C%20label%2C%20remember%3A%20!!(chosen%20%26%26%20remember)%7D))%0A%7D)%0Adelete%20host.dataset.busy%0Ago.click()%0Asay('Submitted%20'%20%2B%20items.length%20%2B%20'%20names.%20Read%20the%20results%20on%20this%20page.'%2C%20'ok')%0Anote.textContent%20%3D%20gap%20%2B%20'A%20blank%20page%2C%20an%20error%20or%20a%20sign-in%20screen%20is%20not%20a%20negative%20result.'%0A%7D%20catch%20(e)%20%7B%0Astop('The%20page%20changed%20or%20the%20session%20expired.')%0A%7D%20finally%20%7B%0Adelete%20host.dataset.busy%0A%7D%0A%7D)()%0A"
+const $ = id => document.getElementById(id)
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e }
+const ez = 'https://offcampus.lib.washington.edu/login?url='
+const SITES = [
+  {name: 'UpToDate', host: /^www[.-]uptodate[.-]com(\.offcampus\.lib\.washington\.edu)?$/, url: ez + 'https://www.uptodate.com/drug-interactions/'},
+  {name: 'Micromedex', host: /^www[.-]micromedexsolutions[.-]com(\.offcampus\.lib\.washington\.edu)?$/, url: 'https://www.micromedexsolutions.com/micromedex2/librarian/PFActionId/evidencexpert.FindDrugInteractions',
+    signin: 'https://guides.lib.uw.edu/dynamed'},
+  {name: 'NatMed', host: /^naturalmedicines[.-]therapeuticresearch[.-]com(\.offcampus\.lib\.washington\.edu)?$/, url: ez + 'https://naturalmedicines.therapeuticresearch.com/Tools/InteractionChecker'}]
+const STORE = 'crosscheck.share.v1'
+const norm = s => s.replace(/\s+/g, ' ').trim().toLowerCase()
+const lines = id => $(id).value.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
+let run = '', states = []
+
+const list = () => [...lines('drugs').map(name => ({name, drug: true})), ...lines('supps').map(name => ({name, drug: false}))]
+const keyOf = (site, x) => [site, x.drug ? 'd' : 's', norm(x.name)].join('|')
+let session = {} // used if the browser blocks storage for local files
+function saved() { try { return JSON.parse(localStorage.getItem(STORE)) || {} } catch { return session } }
+function store(map) { session = map; try { localStorage.setItem(STORE, JSON.stringify(map)) } catch {} showSaved() }
+function showSaved() {
+  const map = saved(), keys = Object.keys(map)
+  $('savedTitle').textContent = 'Remembered product choices (' + keys.length + ')'
+  $('savedList').replaceChildren(...keys.map(k => {
+    const [site, , name] = k.split('|'), row = el('p', SITES[site].name + ': ' + name + ' → ' + map[k] + ' '), b = el('button', 'Forget')
+    b.onclick = () => { const m = saved(); delete m[k]; store(m) }
+    row.append(b)
+    return row
+  }))
+}
+
+// Which part of the list a source cannot take. Empty string means it can run.
+function blocked(site) {
+  const items = list(), d = items.filter(x => x.drug).length, s = items.length - d
+  if (site === 1 && d < 2) return 'Needs at least two drugs, so it can\'t check this list.'
+  if (site === 2 && (!d || !s)) return 'Needs a drug and a supplement, so it can\'t check this list.'
+  return ''
+}
+function draw() {
+  const ready = $('ok').checked
+  SITES.forEach((s, i) => {
+    const st = states[i], skip = ready && blocked(i)
+    cards[i].state.className = 'state ' + (skip ? '' : st.state)
+    cards[i].state.textContent = skip ? 'Not checked. ' + skip : {none: 'Not checked yet', working: 'Not checked yet. Started, not finished.',
+      stopped: 'NOT CHECKED. ' + st.detail, submitted: 'Submitted, now read it. ' + st.detail}[st.state]
+    cards[i].picks.replaceChildren(...(st.picks || []).filter(p => norm(p.name) !== norm(p.label)).map(p => el('div', p.name + ' → ' + p.label)))
+    cards[i].open.disabled = !ready || !!skip
+  })
+  $('openAll').disabled = $('copy').disabled = !ready
+  const usable = SITES.map((_, i) => i).filter(i => !blocked(i)), sent = usable.filter(i => states[i].state === 'submitted').length
+  $('summary').textContent = ready ? sent + ' of ' + usable.length + ' lists submitted.' + (sent && sent === usable.length ? ' Read the results in each tab. This page does not know what they found.' : '') : ''
+}
+// Any edit cancels earlier progress, so a status can never belong to an older list.
+function changed() {
+  const items = list()
+  let issue = ''
+  if (new Set(items.map(x => norm(x.name))).size !== items.length) issue = 'The same name is in the list twice.'
+  else if (items.length === 1) issue = 'Add at least two names.'
+  $('issue').textContent = issue
+  $('ok').checked = false
+  $('ok').disabled = !!issue || !items.length
+  $('copied').textContent = $('popup').textContent = ''
+  run = ''
+  states = SITES.map(() => ({state: 'none'}))
+  draw()
+}
+function openSite(i) { return window.open(SITES[i].url, 'crosscheck' + i) }
+const cards = SITES.map((s, i) => {
+  const card = el('div', '', 'card'), state = el('div', '', 'state'), picks = el('div', '', 'dim'), b = el('button', 'Open ' + s.name)
+  b.onclick = () => { if (!openSite(i)) $('popup').textContent = 'Pop-up blocked. Allow pop-ups for this page, then try again.' }
+  card.append(el('h3', s.name), state, picks, b)
+  if (s.signin) {
+    const p = el('p', 'If it says Session expired or asks you to sign in, ', 'dim'), a = el('a', 'start from the library page')
+    a.href = s.signin; a.target = '_blank'; a.rel = 'noopener'
+    p.append(a, ', open Micromedex, then press Open again.')
+    card.append(p)
+  }
+  $('cards').append(card)
+  return {state, picks, open: b}
+})
+$('openAll').onclick = () => {
+  const failed = SITES.map((s, i) => i).filter(i => !blocked(i) && !openSite(i))
+  $('popup').textContent = failed.length ? 'Your browser blocked ' + failed.map(i => SITES[i].name).join(' and ') + '. Allow pop-ups for this page, then press the button again.' : ''
+}
+$('drugs').oninput = $('supps').oninput = changed
+$('ok').onchange = () => {
+  run = $('ok').checked ? crypto.getRandomValues(new Uint32Array(2)).join('-') : ''
+  states = SITES.map(() => ({state: 'none'}))
+  draw()
+}
+async function copy(text, out) {
+  try { await navigator.clipboard.writeText(text) } catch {
+    const t = el('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove()
+  }
+  $(out).textContent = 'Copied.'
+}
+$('copy').onclick = () => copy(list().map(x => (x.drug ? 'Drug: ' : 'Supplement: ') + x.name).join('\n'), 'copied')
+$('code').onclick = () => copy(BOOKMARK, 'codeDone')
+$('sample').onclick = () => { $('drugs').value = 'fluconazole\ndiltiazem\nsertraline\ndoxorubicin'; $('supps').value = 'turmeric\nginger'; changed() }
+$('clear').onclick = () => { $('drugs').value = $('supps').value = ''; changed() }
+$('mark').href = BOOKMARK
+$('mark').onclick = e => { e.preventDefault(); $('codeDone').textContent = 'Drag the button to the bookmarks bar instead of clicking it.' }
+
+addEventListener('message', e => {
+  const m = e.data
+  if (!m || m.app !== 'crosscheck' || !SITES[m.site]) return
+  let u
+  try { u = new URL(e.origin) } catch { return }
+  if (u.protocol !== 'https:' || !SITES[m.site].host.test(u.hostname)) return
+  if (m.type === 'hello') {
+    const map = saved()
+    e.source.postMessage({app: 'crosscheck', type: 'list', run, ...(run ? {items: list().map(x => ({...x, saved: map[keyOf(m.site, x)]}))}
+      : {error: 'Go back to Crosscheck and tick "I checked this list" first.'})}, e.origin)
+  }
+  if (m.type === 'status' && run && m.run === run && ['working', 'stopped', 'submitted'].includes(m.state)) {
+    const picks = Array.isArray(m.picks) ? m.picks.filter(p => p && typeof p.name === 'string' && typeof p.label === 'string') : []
+    states[m.site] = {state: m.state, detail: String(m.detail || ''), picks}
+    const keep = picks.filter(p => p.remember)
+    if (keep.length) { const map = saved(); for (const p of keep) map[keyOf(m.site, p)] = p.label; store(map) }
+    draw()
+  }
+})
+$('setup').open = !Object.keys(saved()).length
+showSaved()
+changed()
+</script></body></html>
