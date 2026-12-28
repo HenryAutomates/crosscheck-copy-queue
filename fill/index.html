@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="robots" content="noindex"><title>Crosscheck</title>
+<meta name="robots" content="noindex"><title>Drugs and Supplements Interactions Checker</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f3f6f5;color:#163638;font:16px/1.5 system-ui,sans-serif}
 main{width:min(1060px,92%);margin:auto;padding:24px 0 40px}h1{font-size:28px;margin:0}h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:0}
@@ -30,7 +30,7 @@ input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#
 #lists p{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#lists button{padding:5px 10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 </style></head><body><main>
-<h1>Crosscheck</h1>
+<h1>Drugs and Supplements Interactions Checker</h1>
 <p class="dim">Type a list once and run it in UpToDate, Micromedex and NatMed. You read the results on each site.</p>
 
 <details id="setup"><summary>First time? Set up once (1 minute)</summary>
@@ -70,7 +70,7 @@ input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#
 <section><h2>What each source checks</h2>
 <table class="dim" style="border-spacing:0 4px"><tr><td><b>Drug + drug</b></td><td>UpToDate, Micromedex</td></tr>
 <tr><td><b>Drug + supplement</b></td><td>UpToDate, NatMed</td></tr><tr><td><b>Supplement + supplement</b></td><td>UpToDate only</td></tr></table>
-<p class="dim">Only UpToDate gets the whole list. Micromedex gets drugs only. If NatMed's drug search doesn't have a drug (cyanocobalamin, for example), Crosscheck tries it under Food, Herbs &amp; Therapies.</p></section>
+<p class="dim">Only UpToDate gets the whole list. Micromedex gets drugs only. If NatMed's drug search doesn't have a drug (cyanocobalamin, for example), the bookmark tries it under Food, Herbs &amp; Therapies.</p></section>
 
 <details id="saved"><summary id="savedTitle">Remembered product choices</summary>
 <p class="dim">Kept in this browser only. Forget one if the formulation or route is different this time.</p><div id="savedList"></div></details>
@@ -372,7 +372,7 @@ addEventListener('message', e => {
     $('oldMark').hidden = m.version === VERSION
     const map = saved()
     e.source.postMessage({app: 'crosscheck', type: 'list', run, ...(run ? {items: list().map(x => ({...x, saved: map[keyOf(m.site, x)]}))}
-      : {error: 'Go back to Crosscheck and tick "I checked this list" first.'})}, e.origin)
+      : {error: 'Go back to the list page and tick "I checked this list" first.'})}, e.origin)
   }
   if (m.type === 'status' && run && m.run === run && ['working', 'stopped', 'submitted'].includes(m.state)) {
     const picks = Array.isArray(m.picks) ? m.picks.filter(p => p && typeof p.name === 'string' && typeof p.label === 'string') : []
