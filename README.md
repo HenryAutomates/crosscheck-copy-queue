@@ -2,7 +2,9 @@
 
 A single web page for entering a medication and supplement list once, copying each name into UpToDate, Micromedex and NatMed, and recording what each report says side by side.
 
-Open it: https://henryautomates.github.io/crosscheck-copy-queue/
+Open it: https://henryautomates.github.io/drug-supplement-interactions/
+
+This repository also holds the Drugs and Supplements Interactions Checker, which fills a list into each site for you: https://henryautomates.github.io/drug-supplement-interactions/fill/
 
 ## How to use it
 
