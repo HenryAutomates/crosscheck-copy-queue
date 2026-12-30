@@ -4,7 +4,7 @@ A single web page for entering a medication and supplement list once, copying ea
 
 Open it: https://henryautomates.github.io/drug-supplement-interactions/
 
-This repository also holds the Drugs and Supplements Interactions Checker, which fills a list into each site for you: https://henryautomates.github.io/drug-supplement-interactions/fill/
+This repository also holds the Drugs and Supplements Interactions Checker, which fills a list into each site for you: https://henryautomates.github.io/drug-supplement-interactions/fill/ A name one site does not have is left out there and shown as NOT CHECKED, and the rest of the list still runs.
 
 ## How to use it
 
