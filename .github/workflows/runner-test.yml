@@ -1,0 +1,16 @@
+# Temporary: finds out which GitHub machines start. Only runs on this branch. Publishes nothing.
+name: Runner test
+on:
+  push:
+    branches: [claude/runner-test]
+permissions: {}
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-22.04, ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 2
+    steps:
+      - run: echo ok
