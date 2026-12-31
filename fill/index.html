@@ -81,7 +81,8 @@ const $ = id => document.getElementById(id)
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e }
 const ez = 'https://offcampus.lib.washington.edu/login?url='
 const SITES = [
-  {name: 'UpToDate', host: /^www[.-]uptodate[.-]com(\.offcampus\.lib\.washington\.edu)?$/, url: ez + 'https://www.uptodate.com/drug-interactions/'},
+  {name: 'UpToDate', host: /^www[.-]uptodate[.-]com(\.offcampus\.lib\.washington\.edu)?$/, url: 'https://www.uptodate.com/drug-interactions/?source=responsive_home#di-druglist',
+    uw: ez + 'https://www.uptodate.com/drug-interactions/'},
   {name: 'Micromedex', host: /^www[.-]micromedexsolutions[.-]com(\.offcampus\.lib\.washington\.edu)?$/, url: 'https://www.micromedexsolutions.com/micromedex2/librarian/PFActionId/evidencexpert.FindDrugInteractions',
     signin: 'https://guides.lib.uw.edu/dynamed'},
   {name: 'NatMed', host: /^naturalmedicines[.-]therapeuticresearch[.-]com(\.offcampus\.lib\.washington\.edu)?$/, url: ez + 'https://naturalmedicines.therapeuticresearch.com/Tools/InteractionChecker'}]
@@ -155,15 +156,29 @@ function changed() {
   states = SITES.map(() => ({state: 'none'}))
   draw()
 }
-function openSite(i) { return window.open(SITES[i].url, 'crosscheck' + i) }
+// A link with # only scrolls a tab that already shows it, which would leave the old list there. A changed address reloads it.
+const opened = {}
+function openSite(i, uw) {
+  const url = uw ? SITES[i].uw : opened[i] ? SITES[i].url.replace('#', '&reload=' + Date.now() + '#') : SITES[i].url
+  opened[i] = true
+  return window.open(url, 'crosscheck' + i)
+}
 const cards = SITES.map((s, i) => {
   const card = el('div', '', 'card'), state = el('div', '', 'state'), picks = el('div', '', 'dim'), b = el('button', 'Open ' + s.name)
-  b.onclick = () => { if (!openSite(i)) $('popup').textContent = 'Pop-up blocked. Allow pop-ups for this page, then try again.' }
+  const go = uw => { if (!openSite(i, uw)) $('popup').textContent = 'Pop-up blocked. Allow pop-ups for this page, then try again.' }
+  b.onclick = () => go()
   card.append(el('h3', s.name), state, picks, b)
   if (s.signin) {
     const p = el('p', 'If it says Session expired or asks you to sign in, ', 'dim'), a = el('a', 'start from the library page')
     a.href = s.signin; a.target = '_blank'; a.rel = 'noopener'
     p.append(a, ', open Micromedex, then press Open again.')
+    card.append(p)
+  }
+  if (s.uw) {
+    const p = el('p', 'If it asks you to subscribe or sign in, ', 'dim'), a = el('a', 'open ' + s.name + ' through UW')
+    a.href = s.uw
+    a.onclick = e => { e.preventDefault(); go(true) } // same tab, still linked to this page, so the bookmark gets the list
+    p.append(a, ' instead.')
     card.append(p)
   }
   $('cards').append(card)
